@@ -1,0 +1,165 @@
+type: vertical-stack
+cards:
+
+  # ── Conditions actuelles ────────────────────────────────────────────────────
+  - type: custom:mushroom-template-card
+    primary: "{{ states('sensor.meteo_locale') }} °C"
+    secondary: >
+      {{ state_attr('sensor.meteo_locale', 'heure_mesure') }}
+      — {{ state_attr('sensor.meteo_locale', 'vent_direction_cardinal') }}
+      {{ state_attr('sensor.meteo_locale', 'vent_vitesse') }} km/h
+      — {{ state_attr('sensor.meteo_locale', 'humidite') }} % HR
+      — {{ state_attr('sensor.meteo_locale', 'pression_mer') }} hPa
+    icon: >
+      {% set rain = state_attr('sensor.meteo_locale', 'precipitations') | float(0) %}
+      {% set wind = state_attr('sensor.meteo_locale', 'vent_vitesse') | float(0) %}
+      {% set t = states('sensor.meteo_locale') | float(0) %}
+      {% if rain > 1 %} mdi:weather-rainy
+      {% elif rain > 0 %} mdi:weather-partly-rainy
+      {% elif wind > 60 %} mdi:weather-windy
+      {% elif t > 25 %} mdi:weather-sunny
+      {% else %} mdi:weather-partly-cloudy
+      {% endif %}
+    icon_color: >
+      {% set t = states('sensor.meteo_locale') | float(0) %}
+      {% if t < 0 %} blue
+      {% elif t < 8 %} cyan
+      {% elif t < 16 %} light-green
+      {% elif t < 25 %} orange
+      {% else %} red
+      {% endif %}
+
+  # ── Grille 2×2 des graphiques ───────────────────────────────────────────────
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+
+      # Température sur 48h
+      - type: custom:apexcharts-card
+        graph_span: 48h
+        header:
+          show: true
+          title: Température
+          show_states: true
+          colorize_states: true
+        series:
+          - entity: sensor.meteo_locale
+            name: Température
+            color: "#ff6b6b"
+            type: area
+            float_precision: 1
+            unit: °C
+            fill_raw: last
+        apex_config:
+          chart:
+            height: 120
+          legend:
+            show: false
+          xaxis:
+            labels:
+              show: false
+
+      # Vent moyen + rafales sur 48h
+      - type: custom:apexcharts-card
+        graph_span: 48h
+        header:
+          show: true
+          title: Vent & rafales
+          show_states: true
+          colorize_states: true
+        series:
+          - entity: sensor.meteo_locale
+            attribute: rafale_vitesse
+            name: Rafales
+            color: "#ef5350"
+            type: area
+            float_precision: 1
+            unit: km/h
+            fill_raw: last
+          - entity: sensor.meteo_locale
+            attribute: vent_vitesse
+            name: Vent moyen
+            color: "#42a5f5"
+            type: area
+            float_precision: 1
+            unit: km/h
+            fill_raw: last
+        apex_config:
+          chart:
+            height: 120
+          legend:
+            show: false
+          xaxis:
+            labels:
+              show: false
+
+      # Précipitations sur 48h
+      - type: custom:apexcharts-card
+        graph_span: 48h
+        header:
+          show: true
+          title: Précipitations
+          show_states: true
+          colorize_states: true
+        series:
+          - entity: sensor.meteo_locale
+            attribute: precipitations
+            name: Précipitations
+            color: "#5c6bc0"
+            type: column
+            float_precision: 1
+            unit: mm
+            fill_raw: zero
+        apex_config:
+          chart:
+            height: 120
+          legend:
+            show: false
+          xaxis:
+            labels:
+              show: false
+
+      # Pression atmosphérique + humidité sur 48h (double axe Y)
+      - type: custom:apexcharts-card
+        graph_span: 48h
+        header:
+          show: true
+          title: Pression & humidité
+          show_states: true
+          colorize_states: true
+        yaxis:
+          - id: pression
+            min: ~970
+            max: ~1040
+          - id: humidite
+            opposite: true
+            min: 0
+            max: 100
+        series:
+          - entity: sensor.meteo_locale
+            attribute: pression_mer
+            name: Pression
+            color: "#ab47bc"
+            type: line
+            float_precision: 1
+            unit: hPa
+            fill_raw: last
+            yaxis_id: pression
+          - entity: sensor.meteo_locale
+            attribute: humidite
+            name: Humidité
+            color: "#26a69a"
+            type: area
+            float_precision: 0
+            unit: "%"
+            fill_raw: last
+            yaxis_id: humidite
+        apex_config:
+          chart:
+            height: 120
+          legend:
+            show: false
+          xaxis:
+            labels:
+              show: false
